@@ -1,0 +1,825 @@
+
+/* =====================================
+   SOFT LAVENDER ONLINE SHOP
+===================================== */
+
+:root {
+    --primary: #9575CD;
+    --primary-dark: #7953B5;
+    --primary-light: #B39DDB;
+    --accent: #DCCCF5;
+
+    --text: #332B43;
+    --muted: #9389A2;
+    --line: #EAE2F3;
+
+    --bg: #FAF8FF;
+    --white: #FFFFFF;
+    --success: #398568;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+}
+
+/* =====================================
+   LINKS
+===================================== */
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+/* =====================================
+   MAIN CONTAINER
+===================================== */
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 35px 24px 60px;
+}
+
+/* =====================================
+   NAVBAR
+===================================== */
+
+.shop-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 3px 15px rgba(100, 75, 140, 0.06);
+}
+
+.shop-navbar {
+    max-width: 1200px;
+    min-height: 76px;
+    margin: auto;
+    padding: 0 24px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.shop-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    color: var(--text);
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    text-decoration: none;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 13px;
+    background: linear-gradient(
+        135deg,
+        #B39DDB,
+        #8E70C4
+    );
+
+    color: white;
+    font-size: 21px;
+}
+
+.brand-highlight {
+    color: var(--primary);
+}
+
+.shop-menu {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.shop-menu a {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.shop-menu a:hover,
+.shop-menu a.active {
+    color: var(--primary-dark);
+}
+
+.cart-link span {
+    margin-right: 5px;
+}
+
+.shop-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    padding: 9px 13px;
+    border-radius: 12px;
+
+    background: #F3EDFC;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.user-avatar {
+    font-size: 18px;
+}
+
+.shop-user select {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* =====================================
+   PRODUCT GRID
+===================================== */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(220px, 1fr)
+    );
+
+    gap: 22px;
+    margin-top: 22px;
+}
+
+/* =====================================
+   PRODUCT CARD
+===================================== */
+
+.card {
+    overflow: hidden;
+    padding: 14px;
+
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 17px;
+
+    box-shadow: 0 4px 15px rgba(100, 75, 140, 0.045);
+
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+
+    box-shadow: 0 12px 28px rgba(100, 75, 140, 0.12);
+}
+
+.card img {
+    display: block;
+
+    width: 100%;
+    height: 190px;
+
+    margin: 0 auto 15px;
+
+    object-fit: contain;
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+.card h3 {
+    margin: 0 0 9px;
+
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.price {
+    color: var(--primary-dark);
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.stars {
+    color: #E5A23B;
+}
+
+/* =====================================
+   BUTTON
+===================================== */
+
+button {
+    padding: 10px 18px;
+
+    border: none;
+    border-radius: 9px;
+
+    background: linear-gradient(
+        135deg,
+        #A78BDA,
+        #8767BE
+    );
+
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: 0.2s;
+}
+
+button:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =====================================
+   ALERT
+===================================== */
+
+.alert {
+    padding: 12px 15px;
+    margin: 12px 0;
+    border-radius: 10px;
+}
+
+.alert-error {
+    background: #FCE8EF;
+    color: #A43D63;
+}
+
+.alert-success {
+    background: #E8F5ED;
+    color: #28734F;
+}
+
+/* =====================================
+   PRODUCT ACTION
+===================================== */
+
+.actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.actions input {
+    width: 75px;
+    padding: 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+/* =====================================
+   INPUT
+===================================== */
+
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+input,
+textarea {
+    padding: 10px 12px;
+
+    border: 1px solid var(--line);
+    border-radius: 9px;
+
+    outline: none;
+    background: white;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(149, 117, 205, 0.10);
+}
+
+/* =====================================
+   CART TABLE
+===================================== */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+th,
+td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+
+th {
+    background: #F3EDFC;
+    color: var(--primary-dark);
+    font-size: 13px;
+}
+
+.qty {
+    display: inline-block;
+    min-width: 32px;
+    text-align: center;
+}
+
+.total {
+    color: var(--primary-dark);
+    font-size: 20px;
+    font-weight: 750;
+}
+
+/* =====================================
+   REVIEWS
+===================================== */
+
+.reviews {
+    padding: 0;
+    list-style: none;
+}
+
+.reviews li {
+    padding: 15px;
+    margin-bottom: 10px;
+
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+/* =====================================
+   FORM
+===================================== */
+
+.form {
+    display: grid;
+    gap: 13px;
+
+    margin-top: 24px;
+    padding: 20px;
+
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.form label {
+    display: grid;
+    gap: 7px;
+
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* =====================================
+   OLD NAVBAR SUPPORT
+===================================== */
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 12px 24px;
+
+    background: white;
+    border-bottom: 1px solid var(--line);
+}
+
+.navbar nav {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.navbar nav a {
+    color: var(--muted);
+}
+
+.navbar nav a.active {
+    color: var(--primary-dark);
+    font-weight: 600;
+}
+
+.user select {
+    margin-left: 8px;
+}
+
+/* =====================================
+   RESPONSIVE TABLET & MOBILE
+===================================== */
+
+@media (max-width: 700px) {
+    .shop-navbar {
+        padding: 12px 16px;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .shop-menu {
+        gap: 17px;
+    }
+
+    .shop-user {
+        margin-left: auto;
+    }
+
+    .container {
+        padding: 25px 15px 40px;
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .card {
+        padding: 10px;
+    }
+
+    .card img {
+        height: 145px;
+    }
+
+    .card h3 {
+        font-size: 14px;
+    }
+
+    table {
+        font-size: 12px;
+    }
+
+    th,
+    td {
+        padding: 9px 6px;
+    }
+}
+
+@media (max-width: 380px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .shop-brand {
+        font-size: 21px;
+    }
+}
+
+
+/* ===== LAVENDER SHOP PAGE ===== */
+
+.shop-page {
+    width: 100%;
+}
+
+/* Banner */
+.shop-banner {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    min-height: 230px;
+    padding: 38px 45px;
+    margin-bottom: 38px;
+    border-radius: 20px;
+    background: linear-gradient(120deg, #EDE4FC, #DCCCF5);
+}
+
+.banner-content {
+    max-width: 570px;
+    position: relative;
+    z-index: 1;
+}
+
+.banner-label,
+.section-label {
+    color: #7953B5;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.banner-content h1 {
+    margin: 12px 0;
+    color: #493568;
+    font-size: 30px;
+}
+
+.banner-content p {
+    color: #76668C;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.banner-button {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 11px 20px;
+    border-radius: 9px;
+    background: #8968C2;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.banner-button:hover {
+    background: #7953B5;
+}
+
+.banner-decoration {
+    position: absolute;
+    right: 55px;
+    top: 10px;
+    color: rgba(255,255,255,0.65);
+    font-size: 180px;
+}
+
+/* Catalog heading */
+.catalog-section {
+    padding-top: 5px;
+}
+
+.catalog-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+}
+
+.catalog-heading h2 {
+    margin: 8px 0 5px;
+    color: #493568;
+    font-size: 25px;
+}
+
+.catalog-heading p {
+    margin: 0;
+    color: #92869F;
+    font-size: 13px;
+}
+
+.product-count {
+    padding: 9px 15px;
+    border-radius: 20px;
+    background: #F0E9FA;
+    color: #7953B5;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Product boxes */
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 900px) {
+    .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .shop-banner {
+        min-height: 210px;
+        padding: 25px;
+    }
+
+    .banner-content h1 {
+        font-size: 23px;
+    }
+
+    .banner-decoration {
+        right: 10px;
+        font-size: 100px;
+    }
+
+    .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .catalog-heading h2 {
+        font-size: 21px;
+    }
+}
+
+
+/* =====================================
+   LAVENDER MARKETPLACE PRODUCT CARDS
+===================================== */
+
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.product-card {
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #EAE2F3;
+    border-radius: 15px;
+    box-shadow: 0 3px 12px rgba(100, 75, 140, 0.06);
+    transition: all 0.25s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    border-color: #B39DDB;
+    box-shadow: 0 10px 25px rgba(121, 83, 181, 0.15);
+}
+
+/* Area foto */
+.product-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 205px;
+    padding: 12px;
+    background: #FFFFFF;
+    text-decoration: none;
+}
+
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+}
+
+.product-card:hover .product-image img {
+    transform: scale(1.05);
+}
+
+.no-image {
+    text-align: center;
+    color: #A99BBE;
+}
+
+.no-image span {
+    font-size: 40px;
+}
+
+.no-image p {
+    font-size: 12px;
+}
+
+/* Informasi produk */
+.product-info {
+    padding: 13px;
+    border-top: 1px solid #F2ECF8;
+}
+
+.product-info h3 {
+    min-height: 38px;
+    margin: 0 0 9px;
+    color: #40344F;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.product-price {
+    margin: 0 0 9px;
+    color: #7953B5;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.product-stock {
+    margin: 0 0 9px;
+    color: #92869F;
+    font-size: 12px;
+}
+
+.product-rating {
+    min-height: 25px;
+    margin-bottom: 12px;
+    font-size: 12px;
+}
+
+.no-rating {
+    color: #A99BBE;
+    font-size: 11px;
+}
+
+.product-detail-button {
+    display: block;
+    padding: 9px;
+    border: 1px solid #9575CD;
+    border-radius: 8px;
+    background: #F6F1FD;
+    color: #7953B5;
+    text-align: center;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    transition: 0.2s;
+}
+
+.product-detail-button:hover {
+    background: #9575CD;
+    color: white;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* HP */
+@media (max-width: 600px) {
+    .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .product-image {
+        height: 155px;
+    }
+
+    .product-info {
+        padding: 10px;
+    }
+
+    .product-info h3 {
+        font-size: 13px;
+    }
+
+    .product-price {
+        font-size: 15px;
+    }
+}
+
+.no-image {
+    width: 100%;
+    height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #f5f0fc;
+    color: #9575cd;
+    border-bottom: 1px solid #eae2f3;
+}
+
+.no-image span {
+    font-size: 48px;
+    margin-bottom: 10px;
+}
+
+.no-image p {
+    font-size: 14px;
+    margin: 0;
+}

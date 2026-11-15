@@ -1,20 +1,15 @@
 <?php
 
-// app/Services/CartService.php
-
 namespace App\Services;
 
 use App\Exceptions\CartItemNotFoundException;
-use App\Exceptions\ProductNotFoundException;
 use App\Models\CartItem;
 
 class CartService
 {
-    protected ProductService $productService;
-
-    public function __construct(ProductService $productService)
-    {
-        $this->productService = $productService;
+    public function __construct(
+        private ProductService $productService
+    ) {
     }
 
     public function getCart(int $userId): array
@@ -30,9 +25,7 @@ class CartService
 
     public function addItem(int $userId, int $productId, int $quantity): CartItem
     {
-        if (! $this->productService->getProduct($productId)) {
-            throw new ProductNotFoundException($productId);
-        }
+        $this->productService->getProduct($productId);
 
         $item = CartItem::firstOrNew([
             'user_id' => $userId,

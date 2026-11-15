@@ -2,23 +2,35 @@ import logging
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify
+from flask_cors import CORS
 
 from app.database import init_db
 from app.routes.review_routes import review_bp
 
 
 def create_app():
-    # .env dibaca lebih dulu supaya FLASK_DEBUG sudah terbaca
-    # saat Flask dibuat.
     load_dotenv()
 
     app = Flask(__name__)
+
+    CORS(
+        app,
+        resources={r"/*": {"origins": [
+            "http://localhost:5173",
+            "http://localhost:5174",
+            "http://localhost:4173",
+            "http://localhost:4174"
+            
+        ]}},
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+    )
+
     app.logger.setLevel(logging.INFO)
 
     init_db()
     app.register_blueprint(review_bp)
 
-    # Endpoint cek hidup, dipakai juga untuk healthcheck nanti.
     @app.get("/health")
     def health():
         return jsonify({
@@ -26,8 +38,6 @@ def create_app():
             "service": "review-service"
         })
 
-    # Flask membalas 404 dan 405 dengan halaman HTML.
-    # Kita ubah jadi JSON seperti service lain.
     @app.errorhandler(404)
     def not_found(_error):
         return jsonify({
