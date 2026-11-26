@@ -1,10 +1,18 @@
 
 export default function StarRating({ summary, compact = false }) {
-    if (!summary?.total) {
+    const average = Number(
+        summary?.average_rating ?? summary?.average ?? 0
+    );
+
+    const total = Number(
+        summary?.total_reviews ?? summary?.total ?? 0
+    );
+
+    if (!total) {
         return <p>Belum ada ulasan</p>;
     }
 
-    const filled = Math.round(summary.average);
+    const filled = Math.max(0, Math.min(5, Math.round(average)));
 
     return (
         <div>
@@ -16,7 +24,7 @@ export default function StarRating({ summary, compact = false }) {
             {!compact && (
                 <span>
                     {' '}
-                    {summary.average.toFixed(1)} ({summary.total} ulasan)
+                    {average.toFixed(1)} ({total} ulasan)
                 </span>
             )}
         </div>

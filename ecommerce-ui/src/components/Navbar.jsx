@@ -9,21 +9,29 @@ export default function Navbar({ userId, onUserChange }) {
             <nav className="shop-navbar">
                 <NavLink to="/" className="shop-brand">
                     <span className="brand-icon">S</span>
-                    <span>Shop<span className="brand-highlight">In</span></span>
+                    <span>
+                        Shop<span className="brand-highlight">In</span>
+                    </span>
                 </NavLink>
 
                 <div className="shop-menu">
                     <NavLink to="/" end>
                         Beranda
                     </NavLink>
+
                     <NavLink to="/cart" className="cart-link">
-                        <span>🛒</span> Keranjang
+                        <span aria-hidden="true">🛒</span>
+                        Keranjang
                     </NavLink>
                 </div>
 
                 <div className="shop-user">
-                    <span className="user-avatar">👤</span>
+                    <span className="user-avatar" aria-hidden="true">
+                        👤
+                    </span>
+
                     <label htmlFor="user-select">User</label>
+
                     <select
                         id="user-select"
                         value={userId}

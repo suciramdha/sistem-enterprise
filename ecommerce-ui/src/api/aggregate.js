@@ -1,23 +1,20 @@
 
+import { request } from './http';
 import { getCart } from './cartApi';
-import { getProduct, getProducts } from './productApi';
+import { getProduct } from './productApi';
 import { getProductReviews } from './reviewApi';
 
+// Mengambil katalog produk beserta rating melalui API Gateway
 export async function getProductsWithRating() {
-    const products = await getProducts();
-
-    return Promise.all(
-        products.map(async (product) => {
-            try {
-                const rating = await getProductReviews(product.id);
-                return { ...product, rating: rating.summary };
-            } catch {
-                return { ...product, rating: null };
-            }
-        })
+    const response = await request(
+        import.meta.env.VITE_PRODUCT_URL,
+        '/catalog'
     );
+
+    return response.data;
 }
 
+// Mengambil detail produk beserta ulasan
 export async function getProductDetail(productId) {
     const [productResult, reviewResult] = await Promise.allSettled([
         getProduct(productId),
@@ -36,19 +33,39 @@ export async function getProductDetail(productId) {
     };
 }
 
+// Mengambil keranjang beserta detail produk
 export async function getCartDetail(userId) {
     const cart = await getCart(userId);
 
     const items = await Promise.all(
         cart.items.map(async (item) => {
-            const product = await getProduct(item.product_id);
-            return { ...item, product };
+            try {
+                const product = await getProduct(item.product_id);
+
+                return {
+                    ...item,
+                    product
+                };
+            } catch {
+                return {
+                    ...item,
+                    product: null
+                };
+            }
         })
     );
 
+    // Menghitung total harga produk yang berhasil ditemukan
     const totalPrice = items.reduce((total, item) => {
-        return total + Number(item.product.price) * item.quantity;
+        return total + (
+            item.product
+                ? Number(item.product.price) * item.quantity
+                : 0
+        );
     }, 0);
 
-    return { items, totalPrice };
+    return {
+        items,
+        totalPrice
+    };
 }

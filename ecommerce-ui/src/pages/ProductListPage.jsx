@@ -8,33 +8,53 @@ export default function ProductListPage() {
     const { loading, data, error, reload } = useAsync(getProductsWithRating);
 
     return (
-        <section className="shop-page">
-
-            <div className="shop-banner">
+        <main className="shop-page">
+            <section className="shop-banner">
                 <div className="banner-content">
-                    <span className="banner-label">WELCOME TO OUR STORE</span>
-                    <h1>Temukan Produk Favoritmu 💜</h1>
+                    <span className="banner-label">
+                        WELCOME TO SHOPIN
+                    </span>
+
+                    <h1>
+                        Temukan Produk Favoritmu
+                        <span> 💜</span>
+                    </h1>
+
                     <p>
                         Belanja mudah, nyaman, dan menyenangkan.
-                        Temukan berbagai produk pilihan di Lavender Shop.
+                        Temukan berbagai produk pilihan dengan pengalaman
+                        belanja yang lebih praktis di ShopIn.
                     </p>
+
                     <a href="#katalog" className="banner-button">
                         Belanja Sekarang
+                        <span> →</span>
                     </a>
                 </div>
-                <div className="banner-decoration">✿</div>
-            </div>
 
-            <div className="catalog-section" id="katalog">
+                <div className="banner-decoration" aria-hidden="true">
+                    ✿
+                </div>
+            </section>
+
+            <section className="catalog-section" id="katalog">
                 <div className="catalog-heading">
                     <div>
-                        <span className="section-label">OUR COLLECTION</span>
+                        <span className="section-label">
+                            OUR COLLECTION
+                        </span>
+
                         <h2>Produk Pilihan</h2>
-                        <p>Temukan produk yang kamu sukai</p>
+
+                        <p>
+                            Temukan produk terbaik untuk kebutuhanmu.
+                        </p>
                     </div>
 
                     <span className="product-count">
-                        {loading ? 'Memuat...' : `${data?.length ?? 0} Produk`}
+                        {loading
+                            ? 'Memuat...'
+                            : `${data?.length ?? 0} Produk`}
                     </span>
                 </div>
 
@@ -52,8 +72,7 @@ export default function ProductListPage() {
                         ))}
                     </div>
                 </AsyncView>
-            </div>
-
-        </section>
+            </section>
+        </main>
     );
 }

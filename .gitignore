@@ -3,3 +3,5 @@ node_modules/
 npm-debug.log
 assets/
 gambar-besar-1line.txt
+
+docker-compose.backup.yml

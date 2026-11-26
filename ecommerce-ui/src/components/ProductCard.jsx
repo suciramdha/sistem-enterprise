@@ -7,29 +7,24 @@ export default function ProductCard({ product }) {
     const imageSrc = product.image
         ? product.image.startsWith('data:')
             ? product.image
-            : `data:image/jpeg;base64,${product.image}`
+            : product.image.startsWith('http')
+                ? product.image
+                : `data:image/jpeg;base64,${product.image}`
         : null;
-
-    // Pemeriksaan gambar di Console Browser
-    console.log('Nama produk:', product.name);
-    console.log('Panjang gambar:', product.image?.length);
-    console.log('Awal gambar:', product.image?.substring(0, 30));
 
     return (
         <article className="product-card">
             <Link
                 to={`/products/${product.id}`}
                 className="product-image"
+                aria-label={`Lihat detail ${product.name}`}
             >
                 {imageSrc ? (
                     <img
                         src={imageSrc}
                         alt={product.name}
-                        onError={(e) => {
-                            console.error(
-                                'Gambar gagal ditampilkan:',
-                                product.name
-                            );
+                        onError={(event) => {
+                            event.currentTarget.style.display = 'none';
                         }}
                     />
                 ) : (

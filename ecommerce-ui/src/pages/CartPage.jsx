@@ -29,67 +29,169 @@ export default function CartPage({ userId }) {
     }
 
     return (
-        <section>
-            <h1>Keranjang Belanja</h1>
+        <main className="cart-page">
+            <div className="cart-heading">
+                <span className="cart-eyebrow">SHOPIN SHOPPING</span>
+                <h1>Keranjang Belanja</h1>
+                <p>Periksa kembali produk pilihanmu sebelum melanjutkan.</p>
+            </div>
 
             <AsyncView loading={loading} error={error} onRetry={reload}>
                 {data && (
                     <>
                         {data.items.length === 0 ? (
-                            <p>Keranjang masih kosong</p>
+                            <section className="cart-empty">
+                                <div className="cart-empty-icon">🛍️</div>
+                                <h2>Keranjangmu masih kosong</h2>
+                                <p>Yuk, temukan produk favoritmu di ShopIn.</p>
+                                <a href="/" className="cart-shopping-link">
+                                    Mulai Belanja
+                                </a>
+                            </section>
                         ) : (
-                            <>
-                                {data.items.map((item) => (
-                                    <article key={item.id}>
-                                        <h2>
-                                            {item.product?.name ?? 'Produk tidak tersedia'}
-                                        </h2>
+                            <div className="cart-layout">
+                                <section className="cart-items-section">
+                                    <div className="cart-list-heading">
+                                        <h2>Produk Pilihan</h2>
+                                        <span>{data.items.length} produk</span>
+                                    </div>
 
-                                        {item.product && (
-                                            <p>{formatRupiah(item.product.price)}</p>
-                                        )}
+                                    <div className="cart-items-list">
+                                        {data.items.map((item) => (
+                                            <article className="cart-item-card" key={item.id}>
+                                                <div className="cart-item-image">
+                                                    {item.product?.image ? (
+                                                        <img
+                                                            src={
+                                                                item.product.image.startsWith('data:') ||
+                                                                item.product.image.startsWith('http')
+                                                                    ? item.product.image
+                                                                    : `data:image/jpeg;base64,${item.product.image}`
+                                                            }
+                                                            alt={item.product.name}
+                                                        />
+                                                    ) : (
+                                                        <span>🛍️</span>
+                                                    )}
+                                                </div>
 
-                                        <p>Jumlah: {item.quantity}</p>
+                                                <div className="cart-item-info">
+                                                    <h3>
+                                                        {item.product?.name ??
+                                                            'Produk tidak tersedia'}
+                                                    </h3>
 
-                                        <button
-                                            onClick={() => run(() =>
-                                                updateCartItem(item.id, item.quantity + 1)
-                                            )}
-                                        >
-                                            +
-                                        </button>
+                                                    {item.product ? (
+                                                        <p className="cart-item-price">
+                                                            {formatRupiah(item.product.price)}
+                                                        </p>
+                                                    ) : (
+                                                        <p className="cart-item-unavailable">
+                                                            Informasi produk tidak tersedia
+                                                        </p>
+                                                    )}
 
-                                        <button
-                                            disabled={item.quantity <= 1}
-                                            onClick={() => run(() =>
-                                                updateCartItem(item.id, item.quantity - 1)
-                                            )}
-                                        >
-                                            -
-                                        </button>
+                                                    <div className="cart-item-actions">
+                                                        <div className="cart-quantity">
+                                                            <button
+                                                                type="button"
+                                                                disabled={item.quantity <= 1}
+                                                                onClick={() => run(() =>
+                                                                    updateCartItem(
+                                                                        item.id,
+                                                                        item.quantity - 1
+                                                                    )
+                                                                )}
+                                                            >
+                                                                −
+                                                            </button>
 
-                                        <button
-                                            onClick={() => run(() =>
-                                                removeCartItem(item.id)
-                                            )}
-                                        >
-                                            Hapus
-                                        </button>
-                                    </article>
-                                ))}
+                                                            <span>{item.quantity}</span>
 
-                                <h2>Total: {formatRupiah(data.totalPrice)}</h2>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => run(() =>
+                                                                    updateCartItem(
+                                                                        item.id,
+                                                                        item.quantity + 1
+                                                                    )
+                                                                )}
+                                                            >
+                                                                +
+                                                            </button>
+                                                        </div>
 
-                                <button onClick={() => run(() => clearCart(userId))}>
-                                    Kosongkan Keranjang
-                                </button>
-                            </>
+                                                        <button
+                                                            type="button"
+                                                            className="cart-remove-button"
+                                                            onClick={() => run(() =>
+                                                                removeCartItem(item.id)
+                                                            )}
+                                                        >
+                                                            Hapus
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div className="cart-item-subtotal">
+                                                    <span>Subtotal</span>
+                                                    <strong>
+                                                        {item.product
+                                                            ? formatRupiah(
+                                                                Number(item.product.price) *
+                                                                item.quantity
+                                                            )
+                                                            : '—'}
+                                                    </strong>
+                                                </div>
+                                            </article>
+                                        ))}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        className="cart-clear-button"
+                                        onClick={() => run(() => clearCart(userId))}
+                                    >
+                                        Kosongkan Keranjang
+                                    </button>
+                                </section>
+
+                                <aside className="cart-summary">
+                                    <h2>Ringkasan Belanja</h2>
+
+                                    <div className="cart-summary-row">
+                                        <span>Total produk</span>
+                                        <strong>
+                                            {data.items.reduce(
+                                                (total, item) => total + item.quantity,
+                                                0
+                                            )} item
+                                        </strong>
+                                    </div>
+
+                                    <div className="cart-summary-divider" />
+
+                                    <div className="cart-summary-total">
+                                        <span>Total Belanja</span>
+                                        <strong>{formatRupiah(data.totalPrice)}</strong>
+                                    </div>
+
+                                    <p className="cart-summary-note">
+                                        Total dihitung berdasarkan produk yang tersedia.
+                                    </p>
+                                </aside>
+                            </div>
                         )}
 
-                        {actionError && <p role="alert">{actionError}</p>}
+                        {actionError && (
+                            <p className="cart-action-error" role="alert">
+                                {actionError}
+                            </p>
+                        )}
                     </>
                 )}
             </AsyncView>
-        </section>
+        </main>
     );
 }
