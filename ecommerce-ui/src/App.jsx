@@ -1,44 +1,43 @@
-
-import { useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import CartPage from './pages/CartPage';
-import ProductDetailPage from './pages/ProductDetailPage';
-import ProductListPage from './pages/ProductListPage';
+import { Route, Routes } from 'react-router-dom'
+import AuthProvider from './auth/AuthProvider'
+import Navbar from './components/Navbar'
+import RequireAuth from './components/RequireAuth'
+import CartPage from './pages/CartPage'
+import LoginPage from './pages/LoginPage'
+import ProductDetailPage from './pages/ProductDetailPage'
+import ProductListPage from './pages/ProductListPage'
 
 export default function App() {
-    // User aktif disimpan di localStorage supaya tidak kembali ke 1
-    // saat halaman dimuat ulang.
-    const [userId, setUserId] = useState(() =>
-        Number(localStorage.getItem('userId')) || 1
-    );
-
-    function changeUser(value) {
-        setUserId(value);
-        localStorage.setItem('userId', String(value));
-    }
-
     return (
-        <>
-            <Navbar userId={userId} onUserChange={changeUser} />
+        <AuthProvider>
+            <Navbar />
 
             <main className="container">
                 <Routes>
                     <Route path="/" element={<ProductListPage />} />
+
                     <Route
                         path="/products/:id"
-                        element={<ProductDetailPage userId={userId} />}
+                        element={<ProductDetailPage />}
                     />
+
+                    <Route path="/login" element={<LoginPage />} />
+
                     <Route
                         path="/cart"
-                        element={<CartPage userId={userId} />}
+                        element={
+                            <RequireAuth>
+                                <CartPage />
+                            </RequireAuth>
+                        }
                     />
+
                     <Route
                         path="*"
                         element={<p>Halaman tidak ditemukan.</p>}
                     />
                 </Routes>
             </main>
-        </>
-    );
+        </AuthProvider>
+    )
 }

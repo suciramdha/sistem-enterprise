@@ -1,30 +1,33 @@
-
-import { useState } from 'react';
-import { getCartDetail } from '../api/aggregate';
+import { useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
+import { getCartDetail } from '../api/aggregate'
 import {
     updateCartItem,
     removeCartItem,
-    clearCart
-} from '../api/cartApi';
-import { useAsync } from '../hooks/useAsync';
-import { formatRupiah, describeError } from '../utils/format';
-import AsyncView from '../components/AsyncView';
+    clearCart,
+} from '../api/cartApi'
+import { useAsync } from '../hooks/useAsync'
+import { formatRupiah, describeError } from '../utils/format'
+import AsyncView from '../components/AsyncView'
 
-export default function CartPage({ userId }) {
+export default function CartPage() {
+    const { user } = useAuth()
+    const userId = user.id
+
     const { loading, data, error, reload } = useAsync(
         () => getCartDetail(userId),
         [userId]
-    );
+    )
 
-    const [actionError, setActionError] = useState('');
+    const [actionError, setActionError] = useState('')
 
     async function run(action) {
         try {
-            setActionError('');
-            await action();
-            reload();
+            setActionError('')
+            await action()
+            reload()
         } catch (err) {
-            setActionError(describeError(err));
+            setActionError(describeError(err))
         }
     }
 
@@ -58,7 +61,10 @@ export default function CartPage({ userId }) {
 
                                     <div className="cart-items-list">
                                         {data.items.map((item) => (
-                                            <article className="cart-item-card" key={item.id}>
+                                            <article
+                                                className="cart-item-card"
+                                                key={item.id}
+                                            >
                                                 <div className="cart-item-image">
                                                     {item.product?.image ? (
                                                         <img
@@ -96,12 +102,14 @@ export default function CartPage({ userId }) {
                                                             <button
                                                                 type="button"
                                                                 disabled={item.quantity <= 1}
-                                                                onClick={() => run(() =>
-                                                                    updateCartItem(
-                                                                        item.id,
-                                                                        item.quantity - 1
+                                                                onClick={() =>
+                                                                    run(() =>
+                                                                        updateCartItem(
+                                                                            item.id,
+                                                                            item.quantity - 1
+                                                                        )
                                                                     )
-                                                                )}
+                                                                }
                                                             >
                                                                 −
                                                             </button>
@@ -110,12 +118,14 @@ export default function CartPage({ userId }) {
 
                                                             <button
                                                                 type="button"
-                                                                onClick={() => run(() =>
-                                                                    updateCartItem(
-                                                                        item.id,
-                                                                        item.quantity + 1
+                                                                onClick={() =>
+                                                                    run(() =>
+                                                                        updateCartItem(
+                                                                            item.id,
+                                                                            item.quantity + 1
+                                                                        )
                                                                     )
-                                                                )}
+                                                                }
                                                             >
                                                                 +
                                                             </button>
@@ -124,9 +134,11 @@ export default function CartPage({ userId }) {
                                                         <button
                                                             type="button"
                                                             className="cart-remove-button"
-                                                            onClick={() => run(() =>
-                                                                removeCartItem(item.id)
-                                                            )}
+                                                            onClick={() =>
+                                                                run(() =>
+                                                                    removeCartItem(item.id)
+                                                                )
+                                                            }
                                                         >
                                                             Hapus
                                                         </button>
@@ -138,9 +150,9 @@ export default function CartPage({ userId }) {
                                                     <strong>
                                                         {item.product
                                                             ? formatRupiah(
-                                                                Number(item.product.price) *
-                                                                item.quantity
-                                                            )
+                                                                  Number(item.product.price) *
+                                                                      item.quantity
+                                                              )
                                                             : '—'}
                                                     </strong>
                                                 </div>
@@ -151,7 +163,9 @@ export default function CartPage({ userId }) {
                                     <button
                                         type="button"
                                         className="cart-clear-button"
-                                        onClick={() => run(() => clearCart(userId))}
+                                        onClick={() =>
+                                            run(() => clearCart(userId))
+                                        }
                                     >
                                         Kosongkan Keranjang
                                     </button>
@@ -164,9 +178,11 @@ export default function CartPage({ userId }) {
                                         <span>Total produk</span>
                                         <strong>
                                             {data.items.reduce(
-                                                (total, item) => total + item.quantity,
+                                                (total, item) =>
+                                                    total + item.quantity,
                                                 0
-                                            )} item
+                                            )}{' '}
+                                            item
                                         </strong>
                                     </div>
 
@@ -174,7 +190,9 @@ export default function CartPage({ userId }) {
 
                                     <div className="cart-summary-total">
                                         <span>Total Belanja</span>
-                                        <strong>{formatRupiah(data.totalPrice)}</strong>
+                                        <strong>
+                                            {formatRupiah(data.totalPrice)}
+                                        </strong>
                                     </div>
 
                                     <p className="cart-summary-note">
@@ -193,5 +211,5 @@ export default function CartPage({ userId }) {
                 )}
             </AsyncView>
         </main>
-    );
+    )
 }

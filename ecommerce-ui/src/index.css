@@ -1720,3 +1720,55 @@ select:focus {
     line-height: 1.7;
     white-space: pre-line;
 }
+
+.shop-user-name {
+    color: #674695;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.logout-button {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 7px;
+    background: #f1eafa;
+    color: #8054b8;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.logout-button:hover {
+    background: #8054b8;
+    color: #fff;
+}
+
+.login-link {
+    padding: 9px 16px;
+    border-radius: 8px;
+    background: #8054b8;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.delete-product-button {
+    margin-top: 12px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #dc3545;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.delete-product-button:hover {
+    background: #bb2d3b;
+}
+
+.delete-product-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

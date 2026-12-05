@@ -1,9 +1,10 @@
 
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 
-const USERS = [1, 2, 3, 4, 5];
+export default function Navbar() {
+    const { user, logout } = useAuth()
 
-export default function Navbar({ userId, onUserChange }) {
     return (
         <header className="shop-header">
             <nav className="shop-navbar">
@@ -25,28 +26,31 @@ export default function Navbar({ userId, onUserChange }) {
                     </NavLink>
                 </div>
 
-                <div className="shop-user">
-                    <span className="user-avatar" aria-hidden="true">
-                        👤
-                    </span>
+                {user ? (
+                    <div className="shop-user">
+                        <span className="user-avatar" aria-hidden="true">
+                            👤
+                        </span>
 
-                    <label htmlFor="user-select">User</label>
+                        <span className="shop-user-name">
+                            {user.name}
+                            {user.role === 'admin' && ' (admin)'}
+                        </span>
 
-                    <select
-                        id="user-select"
-                        value={userId}
-                        onChange={(event) =>
-                            onUserChange(Number(event.target.value))
-                        }
-                    >
-                        {USERS.map((id) => (
-                            <option key={id} value={id}>
-                                {id}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                        <button
+                            type="button"
+                            className="logout-button"
+                            onClick={logout}
+                        >
+                            Keluar
+                        </button>
+                    </div>
+                ) : (
+                    <NavLink to="/login" className="login-link">
+                        Masuk
+                    </NavLink>
+                )}
             </nav>
         </header>
-    );
+    )
 }

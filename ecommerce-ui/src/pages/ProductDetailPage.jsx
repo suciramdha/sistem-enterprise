@@ -1,35 +1,66 @@
+import { useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { getProductDetail } from '../api/aggregate'
+import { addToCart } from '../api/cartApi'
+import { deleteProduct } from '../api/productApi'
+import { useAsync } from '../hooks/useAsync'
+import { formatRupiah, describeError } from '../utils/format'
+import AsyncView from '../components/AsyncView'
+import StarRating from '../components/StarRating'
+import ReviewForm from '../components/ReviewForm'
 
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { getProductDetail } from '../api/aggregate';
-import { addToCart } from '../api/cartApi';
-import { useAsync } from '../hooks/useAsync';
-import { formatRupiah, describeError } from '../utils/format';
-import AsyncView from '../components/AsyncView';
-import StarRating from '../components/StarRating';
-import ReviewForm from '../components/ReviewForm';
-
-export default function ProductDetailPage({ userId }) {
-    const { id } = useParams();
+export default function ProductDetailPage() {
+    const { id } = useParams()
+    const { user } = useAuth()
+    const navigate = useNavigate()
+    const location = useLocation()
 
     const { loading, data, error, reload } = useAsync(
         () => getProductDetail(id),
         [id]
-    );
+    )
 
-    const [quantity, setQuantity] = useState('1');
-    const [message, setMessage] = useState('');
+    const [quantity, setQuantity] = useState('1')
+    const [message, setMessage] = useState('')
+    const [deleting, setDeleting] = useState(false)
 
     async function handleAddToCart() {
+        if (!user) {
+            navigate('/login', {
+                state: { from: location.pathname },
+            })
+            return
+        }
+
         try {
-            await addToCart(userId, Number(id), Number(quantity));
-            setMessage('Produk berhasil ditambahkan ke keranjang');
+            await addToCart(user.id, Number(id), Number(quantity))
+            setMessage('Produk berhasil ditambahkan ke keranjang')
         } catch (err) {
-            setMessage(describeError(err));
+            setMessage(describeError(err))
         }
     }
 
-    const product = data?.product;
+    async function handleDeleteProduct() {
+        const confirmed = window.confirm(
+            'Apakah kamu yakin ingin menghapus produk ini?'
+        )
+
+        if (!confirmed) return
+
+        setDeleting(true)
+        setMessage('')
+
+        try {
+            await deleteProduct(id)
+            navigate('/')
+        } catch (err) {
+            setMessage(describeError(err))
+            setDeleting(false)
+        }
+    }
+
+    const product = data?.product
 
     const imageSrc = product?.image
         ? product.image.startsWith('data:')
@@ -37,7 +68,7 @@ export default function ProductDetailPage({ userId }) {
             : product.image.startsWith('http')
                 ? product.image
                 : `data:image/jpeg;base64,${product.image}`
-        : null;
+        : null
 
     return (
         <main className="detail-page">
@@ -53,7 +84,7 @@ export default function ProductDetailPage({ userId }) {
                                     />
                                 ) : (
                                     <div className="detail-image-placeholder">
-                                        <span>🛍️</span>
+                                        <span>🖼️</span>
                                         <p>Gambar produk tidak tersedia</p>
                                     </div>
                                 )}
@@ -71,11 +102,12 @@ export default function ProductDetailPage({ userId }) {
                                 </p>
 
                                 <div className="detail-description">
-                                 <h3>Deskripsi Produk</h3>
-                                <p>
-                                   {product.description || 'Belum ada deskripsi untuk produk ini.'}
-                                 </p>
-                                    </div>
+                                    <h3>Deskripsi Produk</h3>
+                                    <p>
+                                        {product.description ||
+                                            'Belum ada deskripsi untuk produk ini.'}
+                                    </p>
+                                </div>
 
                                 <div className="detail-stock">
                                     <span>Stok tersedia</span>
@@ -104,8 +136,7 @@ export default function ProductDetailPage({ userId }) {
                                         max={product.stock}
                                         value={quantity}
                                         onChange={(event) => {
-                                            const value = event.target.value;
-                                            setQuantity(value);
+                                            setQuantity(event.target.value)
                                         }}
                                     />
 
@@ -121,6 +152,19 @@ export default function ProductDetailPage({ userId }) {
                                         Tambahkan ke Keranjang
                                     </button>
                                 </div>
+
+                                {user?.role === 'admin' && (
+                                    <button
+                                        type="button"
+                                        className="delete-product-button"
+                                        onClick={handleDeleteProduct}
+                                        disabled={deleting}
+                                    >
+                                        {deleting
+                                            ? 'Menghapus...'
+                                            : 'Hapus Produk'}
+                                    </button>
+                                )}
 
                                 {message && (
                                     <p className="detail-message">
@@ -184,7 +228,6 @@ export default function ProductDetailPage({ userId }) {
 
                                 <ReviewForm
                                     productId={Number(id)}
-                                    userId={userId}
                                     onCreated={reload}
                                 />
                             </div>
@@ -193,5 +236,5 @@ export default function ProductDetailPage({ userId }) {
                 )}
             </AsyncView>
         </main>
-    );
+    )
 }
