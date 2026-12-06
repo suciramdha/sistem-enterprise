@@ -1,11 +1,62 @@
 
-import { getProductsWithRating } from '../api/aggregate';
-import { useAsync } from '../hooks/useAsync';
-import AsyncView from '../components/AsyncView';
-import ProductCard from '../components/ProductCard';
+import { useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
+import { getProductsWithRating } from '../api/aggregate'
+import { createProduct, updateProduct } from '../api/productApi'
+import { useAsync } from '../hooks/useAsync'
+import AsyncView from '../components/AsyncView'
+import ProductCard from '../components/ProductCard'
+import ProductForm from '../components/ProductForm'
 
 export default function ProductListPage() {
-    const { loading, data, error, reload } = useAsync(getProductsWithRating);
+    const { user } = useAuth()
+    const { loading, data, error, reload } = useAsync(getProductsWithRating)
+
+    const [showForm, setShowForm] = useState(false)
+    const [editingProduct, setEditingProduct] = useState(null)
+    const [saving, setSaving] = useState(false)
+    const [message, setMessage] = useState('')
+
+    const isAdmin = user?.role === 'admin'
+
+    function openAddForm() {
+        setEditingProduct(null)
+        setShowForm(true)
+        setMessage('')
+    }
+
+    function openEditForm(product) {
+        setEditingProduct(product)
+        setShowForm(true)
+        setMessage('')
+    }
+
+    function closeForm() {
+        setShowForm(false)
+        setEditingProduct(null)
+    }
+
+    async function handleSaveProduct(productData) {
+        if (saving) return
+
+        setSaving(true)
+        setMessage('')
+
+        try {
+            if (editingProduct) {
+                await updateProduct(editingProduct.id, productData)
+                setMessage('Produk berhasil diperbarui.')
+            } else {
+                await createProduct(productData)
+                setMessage('Produk berhasil ditambahkan.')
+            }
+
+            closeForm()
+            await reload()
+        } finally {
+            setSaving(false)
+        }
+    }
 
     return (
         <main className="shop-page">
@@ -27,8 +78,7 @@ export default function ProductListPage() {
                     </p>
 
                     <a href="#katalog" className="banner-button">
-                        Belanja Sekarang
-                        <span> →</span>
+                        Belanja Sekarang →
                     </a>
                 </div>
 
@@ -51,12 +101,50 @@ export default function ProductListPage() {
                         </p>
                     </div>
 
-                    <span className="product-count">
-                        {loading
-                            ? 'Memuat...'
-                            : `${data?.length ?? 0} Produk`}
-                    </span>
+                    <div className="catalog-admin-actions">
+                        <span className="product-count">
+                            {loading
+                                ? 'Memuat...'
+                                : `${data?.length ?? 0} Produk`}
+                        </span>
+
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                className="admin-add-button"
+                                onClick={openAddForm}
+                            >
+                                + Tambah Produk
+                            </button>
+                        )}
+                    </div>
                 </div>
+
+                {message && (
+                    <p className="admin-success-message" role="status">
+                        {message}
+                    </p>
+                )}
+
+                {showForm && isAdmin && (
+                    <section className="admin-form-panel">
+                        <div className="admin-form-heading">
+                            <h3>
+                                {editingProduct
+                                    ? 'Edit Produk'
+                                    : 'Tambah Produk Baru'}
+                            </h3>
+                        </div>
+
+                        <ProductForm
+                            key={editingProduct?.id ?? 'new-product'}
+                            initialProduct={editingProduct}
+                            onSubmit={handleSaveProduct}
+                            onCancel={closeForm}
+                            saving={saving}
+                        />
+                    </section>
+                )}
 
                 <AsyncView
                     loading={loading}
@@ -65,14 +153,26 @@ export default function ProductListPage() {
                 >
                     <div className="product-grid">
                         {data?.map((product) => (
-                            <ProductCard
+                            <div
+                                className="admin-product-wrapper"
                                 key={product.id}
-                                product={product}
-                            />
+                            >
+                                <ProductCard product={product} />
+
+                                {isAdmin && (
+                                    <button
+                                        type="button"
+                                        className="admin-edit-button"
+                                        onClick={() => openEditForm(product)}
+                                    >
+                                        ✎ Edit Produk
+                                    </button>
+                                )}
+                            </div>
                         ))}
                     </div>
                 </AsyncView>
             </section>
         </main>
-    );
+    )
 }

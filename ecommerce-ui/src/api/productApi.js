@@ -12,6 +12,23 @@ export async function getProduct(id) {
     return res.data
 }
 
+// Menambahkan produk baru
+export async function createProduct(product) {
+    return request(BASE_URL, '/products', {
+        method: 'POST',
+        body: product,
+    })
+}
+
+// Mengubah produk
+export async function updateProduct(id, product) {
+    return request(BASE_URL, `/products/${id}`, {
+        method: 'PUT',
+        body: product,
+    })
+}
+
+// Menghapus produk
 export async function deleteProduct(id) {
     return request(BASE_URL, `/products/${id}`, {
         method: 'DELETE',
