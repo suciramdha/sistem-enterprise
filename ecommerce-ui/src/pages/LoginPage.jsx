@@ -21,6 +21,7 @@ export default function LoginPage() {
         event.preventDefault()
         setSubmitting(true)
         setError(null)
+
         try {
             await login(username, password)
             navigate(from, { replace: true })
@@ -31,35 +32,57 @@ export default function LoginPage() {
     }
 
     return (
-        <section>
-            <h1>Masuk</h1>
+        <section className="login-page">
+            <div className="login-heading">
+                <span className="login-label">SHOPIN ACCOUNT</span>
+                <h1>Masuk ke ShopIn</h1>
+                <p>Silakan masuk untuk melanjutkan belanja.</p>
+            </div>
+
             {notice && <p className="alert alert-info">{notice}</p>}
-            <form className="form" onSubmit={handleSubmit}>
+
+            <form className="form login-form" onSubmit={handleSubmit}>
                 <label>
                     Username
                     <input
+                        type="text"
                         value={username}
                         autoComplete="username"
+                        placeholder="Masukkan username"
                         onChange={(e) => setUsername(e.target.value)}
                         required
                     />
                 </label>
+
                 <label>
                     Password
                     <input
                         type="password"
                         value={password}
                         autoComplete="current-password"
+                        placeholder="Masukkan password"
                         onChange={(e) => setPassword(e.target.value)}
                         required
                     />
                 </label>
-                {error && <p className="alert alert-error">{describeError(error)}</p>}
+
+                {error && (
+                    <p className="alert alert-error">
+                        {describeError(error)}
+                    </p>
+                )}
+
                 <button type="submit" disabled={submitting}>
                     {submitting ? 'Memeriksa...' : 'Masuk'}
                 </button>
             </form>
-            <p className="muted">Akun contoh: budi, siti, atau admin. Password: rahasia123</p>
+
+            <p className="login-note">
+                Belum punya akun? Gunakan akun contoh yang tersedia.
+            </p>
+            <p className="muted login-demo">
+                Contoh: budi, siti, atau admin · Password: rahasia123
+            </p>
         </section>
     )
 }

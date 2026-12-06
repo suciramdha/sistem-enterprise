@@ -1,4 +1,5 @@
-import { useState } from 'react'
+
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { getProductDetail } from '../api/aggregate'
@@ -23,7 +24,18 @@ export default function ProductDetailPage() {
 
     const [quantity, setQuantity] = useState('1')
     const [message, setMessage] = useState('')
+    const [adding, setAdding] = useState(false)
     const [deleting, setDeleting] = useState(false)
+
+    useEffect(() => {
+        if (!message) return
+
+        const timer = setTimeout(() => {
+            setMessage('')
+        }, 3000)
+
+        return () => clearTimeout(timer)
+    }, [message])
 
     async function handleAddToCart() {
         if (!user) {
@@ -33,11 +45,18 @@ export default function ProductDetailPage() {
             return
         }
 
+        if (adding) return
+
+        setAdding(true)
+        setMessage('')
+
         try {
             await addToCart(user.id, Number(id), Number(quantity))
-            setMessage('Produk berhasil ditambahkan ke keranjang')
+            setMessage('success:Produk berhasil ditambahkan ke keranjang')
         } catch (err) {
-            setMessage(describeError(err))
+            setMessage(`error:${describeError(err)}`)
+        } finally {
+            setAdding(false)
         }
     }
 
@@ -55,7 +74,7 @@ export default function ProductDetailPage() {
             await deleteProduct(id)
             navigate('/')
         } catch (err) {
-            setMessage(describeError(err))
+            setMessage(`error:${describeError(err)}`)
             setDeleting(false)
         }
     }
@@ -69,6 +88,12 @@ export default function ProductDetailPage() {
                 ? product.image
                 : `data:image/jpeg;base64,${product.image}`
         : null
+
+    const messageType = message.startsWith('success:')
+        ? 'success'
+        : 'error'
+
+    const messageText = message.replace(/^(success:|error:)/, '')
 
     return (
         <main className="detail-page">
@@ -142,14 +167,18 @@ export default function ProductDetailPage() {
 
                                     <button
                                         type="button"
+                                        className="add-cart-button"
                                         onClick={handleAddToCart}
                                         disabled={
+                                            adding ||
                                             Number(quantity) < 1 ||
                                             Number(quantity) > product.stock ||
                                             product.stock < 1
                                         }
                                     >
-                                        Tambahkan ke Keranjang
+                                        {adding
+                                            ? 'Menambahkan...'
+                                            : 'Tambahkan ke Keranjang'}
                                     </button>
                                 </div>
 
@@ -167,9 +196,17 @@ export default function ProductDetailPage() {
                                 )}
 
                                 {message && (
-                                    <p className="detail-message">
-                                        {message}
-                                    </p>
+                                    <div
+                                        className={`detail-toast ${messageType}`}
+                                        role="status"
+                                    >
+                                        <span>
+                                            {messageType === 'success'
+                                                ? '✓'
+                                                : '!'}
+                                        </span>
+                                        {messageText}
+                                    </div>
                                 )}
                             </div>
                         </section>
