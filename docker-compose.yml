@@ -1,3 +1,4 @@
+
 services:
   # =========================================================
   # API GATEWAY
@@ -8,9 +9,9 @@ services:
       - "8080:8080"
     environment:
       PORT: 8080
-      PRODUCT_URL: http://product-service:3000
+      PRODUCT_URL: http://host.docker.internal:3100
       CART_URL: http://cart-service:3001
-      REVIEW_URL: http://review-service:3002
+      REVIEW_URL: http://host.docker.internal:3102
       ORDER_URL: http://order-service:3003
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum diisi di file .env}
     depends_on:
@@ -24,6 +25,8 @@ services:
   # =========================================================
   product-service:
     build: ./product-service
+    ports:
+      - "3000:3000"
     environment:
       - DB_HOST=product-db
       - DB_USER=appuser
@@ -128,6 +131,8 @@ services:
   # =========================================================
   review-service:
     build: ./review-service
+    ports:
+      - "3002:3002"
     environment:
       - HOST=0.0.0.0
       - PORT=3002

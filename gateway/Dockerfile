@@ -5,11 +5,14 @@ WORKDIR /app
 COPY package*.json ./
 
 RUN npm ci --omit=dev
-COPY index.js ./
-COPY auth.js ./
-COPY users.js ./
-COPY policy.js ./
+
+# Salin seluruh file JavaScript Gateway
+COPY *.js ./
+COPY .env ./
+
+# Salin folder tools jika tersedia
+COPY tools/ ./tools/
 
 EXPOSE 8080
 
-CMD ["node", "index.js"]
+CMD ["node", "--env-file=.env", "index.js"]

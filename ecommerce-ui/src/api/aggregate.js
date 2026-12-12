@@ -11,7 +11,9 @@ export async function getProductsWithRating() {
         '/catalog'
     );
 
-    return response.data;
+    // Mengembalikan seluruh respons Gateway:
+    // data, message, dan stale
+    return response;
 }
 
 // Mengambil detail produk beserta ulasan

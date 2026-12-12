@@ -10,7 +10,10 @@ import ProductForm from '../components/ProductForm'
 
 export default function ProductListPage() {
     const { user } = useAuth()
-    const { loading, data, error, reload } = useAsync(getProductsWithRating)
+    const { loading, data: catalog, error, reload } = useAsync(getProductsWithRating)
+
+    const products = catalog?.data ?? []
+    const isStale = catalog?.stale ?? false
 
     const [showForm, setShowForm] = useState(false)
     const [editingProduct, setEditingProduct] = useState(null)
@@ -105,7 +108,7 @@ export default function ProductListPage() {
                         <span className="product-count">
                             {loading
                                 ? 'Memuat...'
-                                : `${data?.length ?? 0} Produk`}
+                                : `${products.length} Produk`}
                         </span>
 
                         {isAdmin && (
@@ -119,6 +122,13 @@ export default function ProductListPage() {
                         )}
                     </div>
                 </div>
+
+                {isStale && !loading && (
+                    <p className="catalog-stale-message" role="status">
+                        Data katalog sedang menggunakan data cache karena
+                        layanan produk sementara tidak tersedia.
+                    </p>
+                )}
 
                 {message && (
                     <p className="admin-success-message" role="status">
@@ -152,7 +162,7 @@ export default function ProductListPage() {
                     onRetry={reload}
                 >
                     <div className="product-grid">
-                        {data?.map((product) => (
+                        {products.map((product) => (
                             <div
                                 className="admin-product-wrapper"
                                 key={product.id}

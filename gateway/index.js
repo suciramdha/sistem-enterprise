@@ -1,31 +1,35 @@
+
 import express from 'express'
 import cors from 'cors'
 import { rateLimit } from 'express-rate-limit'
-import {
-  createProxyMiddleware,
-  fixRequestBody,
-} from 'http-proxy-middleware'
+import { fixRequestBody } from 'http-proxy-middleware'
+
 import {
   authenticate,
   login,
   rejectUnauthenticated,
 } from './auth.js'
+
 import { authorize } from './policy.js'
+import { config } from './config.js'
+import { serviceProxy } from './proxy.js'
+import { fetchUpstream, getCircuitStatus } from './upstream.js'
+import { sendFailure } from './failures.js'
 
 const app = express()
+
+// =====================================================
+// CACHE PRODUK UNTUK FALLBACK
+// =====================================================
+const productCache = {
+  data: null,
+  savedAt: 0,
+}
 
 // =====================================================
 // KONFIGURASI DASAR
 // =====================================================
 app.use(cors())
-
-const PORT = process.env.PORT ?? 8080
-
-// Alamat masing-masing microservice
-const PRODUCT_URL = process.env.PRODUCT_URL ?? 'http://localhost:3000'
-const CART_URL = process.env.CART_URL ?? 'http://localhost:3001'
-const REVIEW_URL = process.env.REVIEW_URL ?? 'http://localhost:3002'
-const ORDER_URL = process.env.ORDER_URL ?? 'http://localhost:3003'
 
 // =====================================================
 // RATE LIMITER: Membatasi percobaan login
@@ -41,29 +45,72 @@ const loginLimiter = rateLimit({
 })
 
 // =====================================================
-// AGGREGATION: Mengambil produk dan rating review
+// AGGREGATION + FALLBACK:
+// Mengambil produk dan rating review
+// Menggunakan timeout, retry, circuit breaker,
+// serta stale cache jika product-service bermasalah.
 // =====================================================
 app.get('/catalog', async (req, res) => {
   try {
-    const productResponse = await fetch(`${PRODUCT_URL}/products`)
+    let products
+    let usingStaleCache = false
 
-    if (!productResponse.ok) {
-      return res.status(502).json({
-        message: 'Product service mengembalikan error',
-      })
+    // Mengambil produk dari product-service
+    try {
+      const productResponse = await fetchUpstream(
+        'product',
+        '/products'
+      )
+
+      if (!productResponse.ok) {
+        throw new Error('Product service mengembalikan error')
+      }
+
+      const productResult = await productResponse.json()
+
+      products = productResult.data
+
+      // Menyimpan produk terakhir yang berhasil diambil
+      productCache.data = products
+      productCache.savedAt = Date.now()
+
+    } catch (error) {
+      console.error(
+        'Gagal mengambil produk dari service:',
+        error.message
+      )
+
+      // Menghitung umur cache
+      const cacheAge = Date.now() - productCache.savedAt
+
+      // Menggunakan cache jika masih dalam batas waktu
+      if (
+        productCache.data &&
+        cacheAge <= config.staleMaxMs
+      ) {
+        products = productCache.data
+        usingStaleCache = true
+
+        console.warn('Menggunakan stale cache produk')
+      } else {
+        throw error
+      }
     }
 
-    const productResult = await productResponse.json()
-
+    // Mengambil rating dari review-service
     const catalog = await Promise.all(
-      productResult.data.map(async (product) => {
+      products.map(async (product) => {
         try {
-          const reviewResponse = await fetch(
-            `${REVIEW_URL}/reviews/product/${product.id}`
+          const reviewResponse = await fetchUpstream(
+            'review',
+            `/reviews/product/${product.id}`
           )
 
           if (!reviewResponse.ok) {
-            return { ...product, rating: null }
+            return {
+              ...product,
+              rating: null,
+            }
           }
 
           const reviewResult = await reviewResponse.json()
@@ -72,30 +119,51 @@ app.get('/catalog', async (req, res) => {
             ...product,
             rating: reviewResult.data.summary,
           }
-        } catch {
-          return { ...product, rating: null }
+
+        } catch (error) {
+          console.error(
+            `Gagal mengambil review produk ${product.id}:`,
+            error.message
+          )
+
+          // Katalog tetap ditampilkan tanpa rating
+          return {
+            ...product,
+            rating: null,
+          }
         }
       })
     )
 
+    // Mengirim hasil katalog
     return res.json({
-      message: 'Berhasil mengambil katalog',
+      message: usingStaleCache
+        ? 'Berhasil mengambil katalog dari cache'
+        : 'Berhasil mengambil katalog',
       data: catalog,
+      stale: usingStaleCache,
     })
-  } catch {
-    return res.status(503).json({
-      message: 'Product service tidak dapat dihubungi, coba lagi nanti',
+
+  } catch (error) {
+    console.error('Catalog error:', error.message)
+
+    if (sendFailure(res, error)) {
+      return
+    }
+
+    return res.status(502).json({
+      message: 'Gagal mengambil katalog',
     })
   }
 })
 
 // =====================================================
-// LOGIN: Diproses langsung oleh API Gateway
+// LOGIN
 // =====================================================
 app.post('/auth/login', loginLimiter, express.json(), login)
 
 // =====================================================
-// AUTH/ME: Mengambil profil pengguna dari token JWT
+// AUTH/ME
 // =====================================================
 app.get('/auth/me', authenticate, (req, res) => {
   if (!req.user) {
@@ -110,14 +178,22 @@ app.get('/auth/me', authenticate, (req, res) => {
 
 // =====================================================
 // AUTHENTICATE DAN AUTHORIZE
-// Memeriksa token dan aturan akses
 // =====================================================
 app.use(authenticate)
 app.use(authorize)
 
 // =====================================================
-// FORWARD IDENTITY: Meneruskan identitas terpercaya
-// ke microservices melalui header
+// HEALTH CHECK CIRCUITS (KHUSUS ADMIN)
+// =====================================================
+app.get('/health/circuits', (req, res) => {
+  res.json({
+    message: 'Berhasil',
+    data: getCircuitStatus(),
+  })
+})
+
+// =====================================================
+// FORWARD IDENTITY
 // =====================================================
 function forwardIdentity(proxyReq, req) {
   proxyReq.removeHeader('authorization')
@@ -129,7 +205,6 @@ function forwardIdentity(proxyReq, req) {
     proxyReq.setHeader('X-User-Role', String(req.user.role))
   }
 
-  // Kalau body sudah dibaca gateway, kirim ulang ke service.
   fixRequestBody(proxyReq, req)
 }
 
@@ -137,23 +212,18 @@ function forwardIdentity(proxyReq, req) {
 // PROXY: Meneruskan request ke microservices
 // =====================================================
 const routes = {
-  '/products': PRODUCT_URL,
-  '/carts': CART_URL,
-  '/reviews': REVIEW_URL,
-  '/orders': ORDER_URL,
+  '/products': 'product',
+  '/carts': 'cart',
+  '/reviews': 'review',
+  '/orders': 'order',
 }
 
-for (const [path, target] of Object.entries(routes)) {
-  app.use(
-    createProxyMiddleware({
-      target,
-      changeOrigin: true,
-      pathFilter: path,
-      on: {
-        proxyReq: forwardIdentity,
-      },
-    })
-  )
+for (const [path, service] of Object.entries(routes)) {
+  app.use(serviceProxy({
+    path,
+    service,
+    forwardIdentity,
+  }))
 }
 
 // =====================================================
@@ -178,11 +248,11 @@ app.use((error, req, res, next) => {
 // =====================================================
 // MENJALANKAN API GATEWAY
 // =====================================================
-app.listen(PORT, (error) => {
+app.listen(config.port, (error) => {
   if (error) {
     console.error(`Gateway gagal berjalan: ${error.message}`)
     process.exit(1)
   }
 
-  console.log(`Gateway di http://localhost:${PORT}`)
+  console.log(`Gateway di http://localhost:${config.port}`)
 })
