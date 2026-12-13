@@ -1,5 +1,13 @@
 
-import { test, before, after } from 'node:test'
+import {
+  describe,
+  test,
+  before,
+  after,
+  beforeEach,
+  afterEach,
+} from 'node:test'
+
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +24,7 @@ let token
 let gatewayLogs = ''
 
 // =====================================================
-// MENUNGGU GATEWAY SIAP
+// HELPER MENUNGGU GATEWAY SIAP
 // =====================================================
 
 async function waitForGateway() {
@@ -30,7 +38,7 @@ async function waitForGateway() {
 
       if (response.status === 401) return
     } catch {
-      // Gateway belum siap, coba lagi.
+      // Gateway belum siap.
     }
 
     await new Promise((resolve) => setTimeout(resolve, 100))
@@ -40,7 +48,7 @@ async function waitForGateway() {
 }
 
 // =====================================================
-// LOGIN ADMIN UNTUK PENGUJIAN
+// HELPER LOGIN ADMIN
 // =====================================================
 
 async function loginAdmin() {
@@ -75,22 +83,31 @@ async function gatewayRequest(path) {
 }
 
 // =====================================================
-// PERSIAPAN SEBELUM PENGUJIAN
+// HELPER MENGATUR REVIEW STUB
 // =====================================================
 
-before(async () => {
-  // Menyalakan service stub.
-  await startStubs()
+async function setReviewMode(mode) {
+  const response = await fetch(
+    'http://localhost:3202/__stub/review',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ mode }),
+    }
+  )
 
-  // Menyalakan Chaos Proxy untuk Product Service.
-  chaos = createChaos({
-    target: 'http://localhost:3200',
-    port: 3210,
-  })
+  assert.equal(response.status, 200)
+}
 
-  await chaos.start()
+// =====================================================
+// HELPER MENYALAKAN GATEWAY BARU
+// =====================================================
 
-  // Menyalakan Gateway khusus pengujian pada port 8180.
+async function startGateway() {
+  gatewayLogs = ''
+
   gateway = spawn(process.execPath, ['index.js'], {
     cwd: gatewayDir,
     env: {
@@ -102,7 +119,7 @@ before(async () => {
       REVIEW_URL: 'http://localhost:3202',
       ORDER_URL: 'http://localhost:3203',
       BREAKER_THRESHOLD: '3',
-      BREAKER_RESET_MS: '60000',
+      BREAKER_RESET_MS: '700',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -118,106 +135,240 @@ before(async () => {
   await waitForGateway()
 
   token = await loginAdmin()
-})
+}
 
 // =====================================================
-// MEMBERSIHKAN SETELAH PENGUJIAN
+// HELPER MEMATIKAN GATEWAY
 // =====================================================
 
-after(async () => {
-  if (gateway && gateway.exitCode === null) {
-    gateway.kill()
+async function stopGateway() {
+  if (!gateway) return
+
+  const currentGateway = gateway
+  gateway = null
+  token = null
+
+  if (
+    currentGateway.exitCode === null &&
+    currentGateway.signalCode === null
+  ) {
+    await new Promise((resolve) => {
+      currentGateway.once('exit', resolve)
+      currentGateway.kill()
+    })
   }
-
-  if (chaos) {
-    await chaos.stop()
-  }
-
-  await stopStubs()
-})
+}
 
 // =====================================================
-// TEST 1: KATALOG DAN RATING
+// SUITE: GATEWAY SCENARIOS
 // =====================================================
 
-test('Gateway: katalog menggabungkan produk dan rating', async () => {
-  const response = await fetch(`${gatewayUrl}/catalog`)
+describe('Gateway Scenarios', () => {
 
-  assert.equal(response.status, 200)
+  // ---------------------------------------------------
+  // PERSIAPAN STUB DAN CHAOS PROXY
+  // ---------------------------------------------------
 
-  const result = await response.json()
+  before(async () => {
+    await startStubs()
 
-  assert.equal(result.data.length, 2)
-  assert.equal(result.data[0].name, 'Produk Stub')
-  assert.equal(result.data[0].rating.average_rating, 5)
-  assert.equal(result.data[0].rating.total_reviews, 2)
-})
+    chaos = createChaos({
+      target: 'http://localhost:3200',
+      port: 3210,
+    })
 
-// =====================================================
-// TEST 2: RETRY + CIRCUIT BREAKER
-// =====================================================
-
-test('Retry + Circuit Breaker: berhasil ketika service pulih', async () => {
-  chaos.set({
-    mode: 'failFirst',
-    status: 503,
-    count: 2,
+    await chaos.start()
   })
 
-  const response = await fetch(`${gatewayUrl}/catalog`)
+  // ---------------------------------------------------
+  // MEMBUAT GATEWAY BARU UNTUK SETIAP TEST
+  // ---------------------------------------------------
 
-  assert.equal(response.status, 200)
+  beforeEach(async () => {
+    // Mengembalikan Product Service ke kondisi normal.
+    chaos.set({
+      mode: 'ok',
+    })
 
-  const result = await response.json()
+    // Mengembalikan Review Service ke kondisi normal.
+    await setReviewMode('ok')
 
-  assert.equal(result.data.length, 2)
-
-  // Dua kegagalan dan satu keberhasilan.
-  assert.equal(chaos.hits(), 3)
-})
-
-// =====================================================
-// TEST 3: CIRCUIT BREAKER OPEN
-// =====================================================
-
-test('Circuit Breaker: membuka circuit setelah kegagalan berulang', async () => {
-  chaos.set({
-    mode: 'fail',
-    status: 503,
+    // Menyalakan Gateway baru dengan state yang bersih.
+    await startGateway()
   })
 
-  // Tiga kegagalan sesuai BREAKER_THRESHOLD.
-  for (let i = 0; i < 3; i++) {
-    const response = await gatewayRequest('/products/1')
+  // ---------------------------------------------------
+  // MEMBERSIHKAN GATEWAY SETELAH SETIAP TEST
+  // ---------------------------------------------------
 
-    assert.equal(response.status, 503)
+  afterEach(async () => {
+    await stopGateway()
+  })
 
-    await response.text()
-  }
+  // ---------------------------------------------------
+  // MEMBERSIHKAN STUB DAN CHAOS PROXY
+  // ---------------------------------------------------
 
-  // Permintaan berikutnya harus ditolak Circuit Breaker.
-  const blocked = await gatewayRequest('/products/1')
+  after(async () => {
+    if (gateway) {
+      await stopGateway()
+    }
 
-  assert.equal(blocked.status, 503)
+    if (chaos) {
+      await chaos.stop()
+    }
 
-  const blockedResult = await blocked.json()
+    await stopStubs()
+  })
 
-  assert.match(
-    blockedResult.message,
-    /circuit|terbuka|tidak tersedia/i
-  )
+  // ===================================================
+  // TEST 1: KATALOG DAN RATING
+  // ===================================================
 
-  // Memeriksa kondisi Circuit Breaker.
-  const health = await gatewayRequest('/health/circuits')
+  test('Gateway: katalog menggabungkan produk dan rating', async () => {
+    const response = await fetch(`${gatewayUrl}/catalog`)
 
-  assert.equal(health.status, 200)
+    assert.equal(response.status, 200)
 
-  const healthResult = await health.json()
+    const result = await response.json()
 
-  const productCircuit = healthResult.data.find(
-    (item) => item.name === 'product-service'
-  )
+    assert.equal(result.data.length, 2)
+    assert.equal(result.data[0].name, 'Produk Stub')
+    assert.equal(result.data[0].rating.average_rating, 5)
+    assert.equal(result.data[0].rating.total_reviews, 2)
+  })
 
-  assert.ok(productCircuit)
-  assert.equal(productCircuit.state, 'open')
+  // ===================================================
+  // TEST 2: RETRY + CIRCUIT BREAKER
+  // ===================================================
+
+  test('Retry + Circuit Breaker: berhasil ketika service pulih', async () => {
+    chaos.set({
+      mode: 'failFirst',
+      status: 503,
+      count: 2,
+    })
+
+    const response = await fetch(`${gatewayUrl}/catalog`)
+
+    assert.equal(response.status, 200)
+
+    const result = await response.json()
+
+    assert.equal(result.data.length, 2)
+
+    // Dua kegagalan dan satu keberhasilan.
+    assert.equal(chaos.hits(), 3)
+  })
+
+  // ===================================================
+  // TEST 3: CIRCUIT BREAKER OPEN
+  // ===================================================
+
+  test('Circuit Breaker: membuka circuit setelah kegagalan berulang', async () => {
+    chaos.set({
+      mode: 'fail',
+      status: 503,
+    })
+
+    // Tiga kegagalan sesuai threshold.
+    for (let i = 0; i < 3; i++) {
+      const response = await gatewayRequest('/products/1')
+
+      assert.equal(response.status, 503)
+
+      await response.text()
+    }
+
+    // Permintaan berikutnya harus ditolak.
+    const blocked = await gatewayRequest('/products/1')
+
+    assert.equal(blocked.status, 503)
+
+    const blockedResult = await blocked.json()
+
+    assert.match(
+      blockedResult.message,
+      /circuit|terbuka|tidak tersedia/i
+    )
+
+    // Memeriksa kondisi Circuit Breaker.
+    const health = await gatewayRequest('/health/circuits')
+
+    assert.equal(health.status, 200)
+
+    const healthResult = await health.json()
+
+    const productCircuit = healthResult.data.find(
+      (item) => item.name === 'product-service'
+    )
+
+    assert.ok(productCircuit)
+    assert.equal(productCircuit.state, 'open')
+  })
+
+  // ===================================================
+  // TEST 4: FALLBACK STALE CACHE
+  // ===================================================
+
+  test('Fallback: katalog tetap tersedia saat Product Service gagal', async () => {
+    // Memastikan Product Service normal.
+    chaos.set({
+      mode: 'ok',
+    })
+
+    // Mengambil produk untuk mengisi cache.
+    const firstResponse = await fetch(`${gatewayUrl}/catalog`)
+
+    assert.equal(firstResponse.status, 200)
+
+    const firstResult = await firstResponse.json()
+
+    assert.equal(firstResult.data.length, 2)
+    assert.equal(firstResult.stale, false)
+
+    // Membuat Product Service mengalami kegagalan.
+    chaos.set({
+      mode: 'fail',
+      status: 503,
+    })
+
+    // Gateway menggunakan data cache.
+    const fallbackResponse = await fetch(`${gatewayUrl}/catalog`)
+
+    assert.equal(fallbackResponse.status, 200)
+
+    const fallbackResult = await fallbackResponse.json()
+
+    assert.equal(fallbackResult.stale, true)
+    assert.equal(fallbackResult.data.length, 2)
+
+    assert.equal(
+      fallbackResult.message,
+      'Berhasil mengambil katalog dari cache'
+    )
+  })
+
+  // ===================================================
+  // TEST 5: GRACEFUL DEGRADATION REVIEW SERVICE
+  // ===================================================
+
+  test('Graceful Degradation: katalog tetap tampil saat Review Service gagal', async () => {
+    // Mengaktifkan mode gagal pada Review Stub.
+    await setReviewMode('fail')
+
+    // Mengambil katalog melalui Gateway.
+    const response = await fetch(`${gatewayUrl}/catalog`)
+
+    assert.equal(response.status, 200)
+
+    const result = await response.json()
+
+    // Produk tetap tersedia.
+    assert.equal(result.data.length, 2)
+
+    // Rating null karena Review Service gagal.
+    assert.equal(result.data[0].rating, null)
+    assert.equal(result.data[1].rating, null)
+  })
 })

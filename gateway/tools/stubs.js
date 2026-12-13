@@ -10,6 +10,7 @@ const PORTS = {
 }
 
 const servers = []
+let reviewMode = 'ok'
 
 function sendJson(res, status, data) {
   res.writeHead(status, {
@@ -21,6 +22,39 @@ function sendJson(res, status, data) {
 
 function createStub(name, port) {
   const server = http.createServer((req, res) => {
+    // Mengatur kondisi Review Stub khusus pengujian.
+    if (name === 'review' && req.url === '/__stub/review') {
+      if (req.method === 'POST') {
+        let body = ''
+
+        req.on('data', (chunk) => {
+          body += chunk
+        })
+
+        req.on('end', () => {
+          try {
+            const data = JSON.parse(body || '{}')
+            reviewMode = data.mode === 'fail' ? 'fail' : 'ok'
+
+            return sendJson(res, 200, {
+              message: 'Mode Review Stub berhasil diubah',
+              mode: reviewMode,
+            })
+          } catch {
+            return sendJson(res, 400, {
+              message: 'Format JSON tidak valid',
+            })
+          }
+        })
+
+        return
+      }
+
+      return sendJson(res, 200, {
+        mode: reviewMode,
+      })
+    }
+
     if (name === 'product' && req.url === '/products') {
       return sendJson(res, 200, {
         message: 'Berhasil',
@@ -35,6 +69,12 @@ function createStub(name, port) {
       name === 'review' &&
       req.url.startsWith('/reviews/product/')
     ) {
+      if (reviewMode === 'fail') {
+        return sendJson(res, 503, {
+          message: 'Review Service sedang tidak tersedia',
+        })
+      }
+
       return sendJson(res, 200, {
         message: 'Berhasil',
         data: {
@@ -77,6 +117,8 @@ function createStub(name, port) {
 }
 
 export async function startStubs() {
+  reviewMode = 'ok'
+
   for (const [name, port] of Object.entries(PORTS)) {
     await createStub(name, port)
   }

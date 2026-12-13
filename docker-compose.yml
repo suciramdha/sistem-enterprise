@@ -9,9 +9,9 @@ services:
       - "8080:8080"
     environment:
       PORT: 8080
-      PRODUCT_URL: http://host.docker.internal:3100
+      PRODUCT_URL: http://product-service:3000
       CART_URL: http://cart-service:3001
-      REVIEW_URL: http://host.docker.internal:3102
+      REVIEW_URL: http://review-service:3002
       ORDER_URL: http://order-service:3003
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum diisi di file .env}
     depends_on:

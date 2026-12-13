@@ -15,7 +15,10 @@ class ProductService
         $url = rtrim(config('services.product.url'), '/');
 
         try {
-            $response = Http::timeout(5)
+            // RETRY: mencoba kembali maksimal 3 kali
+            // TIMEOUT: setiap percobaan maksimal 5 detik
+            $response = Http::retry(3, 200, throw: false)
+                ->timeout(5)
                 ->get("{$url}/products/{$productId}");
 
             if ($response->status() === 404) {

@@ -1,39 +1,63 @@
+
 # app/clients/product_client.py
-# Klien HTTP untuk berbicara dengan product-service. Satu-satunya
-# tempat yang tahu alamat
-# dan cara memanggil service itu, lapisan lain cukup memakai fungsi
-# product_exists().
+# Klien HTTP untuk berbicara dengan product-service.
 
 import os
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from app.exceptions import ProductServiceUnavailableError
 
 
-# Batas waktu menunggu jawaban. Tanpa batas ini, product-service
-# yang macet
-# akan membuat request ke review-service ikut menggantung.
+# Batas waktu menunggu jawaban
 TIMEOUT_SECONDS = 3
 
+# Jumlah maksimal percobaan ulang
+MAX_RETRIES = 3
 
-# True kalau produk ada, False kalau product-service membalas 404.
-# Kalau service tidak bisa dijangkau atau membalas error lain,
-# lempar ProductServiceUnavailableError.
+
+# Konfigurasi Retry
+retry_strategy = Retry(
+    total=MAX_RETRIES,
+    connect=MAX_RETRIES,
+    read=MAX_RETRIES,
+    backoff_factor=0.2,
+    status_forcelist=[500, 502, 503, 504],
+    allowed_methods=["GET"],
+    raise_on_status=False
+)
+
+
+# Membuat HTTP Session dengan Retry
+http_session = requests.Session()
+
+http_session.mount(
+    "http://",
+    HTTPAdapter(max_retries=retry_strategy)
+)
+
+http_session.mount(
+    "https://",
+    HTTPAdapter(max_retries=retry_strategy)
+)
+
+
+# Memeriksa apakah produk tersedia di Product Service
 def product_exists(product_id):
-    # Alamat dibaca saat fungsi dipanggil, bukan saat file di-import,
-    # supaya nilai dari .env sudah terbaca oleh load_dotenv().
+    # Alamat Product Service
     base_url = os.getenv(
         "PRODUCT_SERVICE_URL",
         "http://localhost:3000"
     )
 
     try:
-        response = requests.get(
+        response = http_session.get(
             f"{base_url}/products/{product_id}",
             timeout=TIMEOUT_SECONDS
         )
+
     except requests.RequestException as error:
-        # Mencakup koneksi ditolak, DNS gagal, dan timeout.
         raise ProductServiceUnavailableError(
             "Product service tidak dapat dihubungi"
         ) from error
